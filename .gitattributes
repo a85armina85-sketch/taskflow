@@ -1,0 +1,19 @@
+# ═══════════════════════════════════════════════════
+#  تشخیص زبان‌ها توی گیت‌هاب
+# ═══════════════════════════════════════════════════
+
+# فایل‌های خود پروژه — همه قابل شمارش
+*.py    linguist-detectable=true
+*.html  linguist-detectable=true
+*.css   linguist-detectable=true
+*.js    linguist-detectable=true
+
+# فایل‌های vendor / کتابخانه‌های بیرونی — نادیده گرفته شن
+venv/**             linguist-vendored=true
+**/node_modules/**  linguist-vendored=true
+**/*.min.js         linguist-vendored=true
+**/*.min.css        linguist-vendored=true
+
+# فایل‌های migrations و پیکربندی — به عنوان کد حساب نشن
+**/migrations/**       linguist-generated=true
+**/settings.py         linguist-generated=false

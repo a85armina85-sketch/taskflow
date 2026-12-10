@@ -1,0 +1,29 @@
+{% load jalali_filters %}
+<button class="weekly-task edit-btn{% if task.completed %} is-complete{% endif %}"
+        type="button"
+        data-id="{{ task.id }}"
+        data-title="{{ task.title }}"
+        data-description="{{ task.description }}"
+        data-priority="{{ task.priority }}"
+        data-status="{{ task.status }}"
+        data-progress="{{ task.progress }}"
+        data-due-date="{{ task.due_date|date:'Y-m-d' }}"
+        data-tags="{% for tag in task.tags.all %}{{ tag.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+        aria-label="ویرایش {{ task.title }}">
+    <span class="weekly-task-title">{{ task.title }}</span>
+    <span class="weekly-task-meta">
+        <span class="priority {{ task.priority }}">{{ task.get_priority_display }}</span>
+        <span class="weekly-task-status{% if task.completed %} completed{% endif %}">
+            {% if task.completed %}انجام‌شده{% else %}{{ task.get_status_display }}{% endif %}
+        </span>
+    </span>
+    <span class="weekly-task-progress" aria-label="پیشرفت {{ task.progress|to_persian }} درصد">
+        <span class="weekly-task-progress-track" aria-hidden="true">
+            <span class="weekly-task-progress-bar" style="--task-progress:{{ task.progress }}%;"></span>
+        </span>
+        <span>{{ task.progress|to_persian }}٪</span>
+    </span>
+    {% if show_due_date %}
+    <span class="weekly-task-due-date">سررسید: {{ task.due_date|to_jalali }}</span>
+    {% endif %}
+</button>

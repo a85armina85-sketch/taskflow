@@ -1,0 +1,826 @@
+{% load static %}
+{% load jalali_filters %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f6ff">
+    <title>TaskFlow | داشبورد</title>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem("taskflow-theme");
+            document.documentElement.dataset.theme =
+                savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
+        } catch (error) {
+            document.documentElement.dataset.theme = "light";
+        }
+    </script>
+
+    <!-- Persian Datepicker CSS -->
+    <link rel="stylesheet" href="{% static 'task/vendor/persian-datepicker.min.css' %}">
+
+    <link rel="stylesheet" href="{% static 'task/css/style.css' %}?v=39">
+</head>
+<body>
+<div class="app-layout">
+
+    <!-- ─── سایدبار ─── -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="logo-icon">◈</span>
+            <span>TaskFlow</span>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="#" class="nav-link active">◫ داشبورد</a>
+            <a href="#tasks" class="nav-link">☷ وظایف</a>
+            <a href="#weekly-plan" class="nav-link">▦ برنامه هفتگی</a>
+            <a href="#calendar" class="nav-link">▦ تقویم</a>
+            <a href="#progress" class="nav-link">⌁ آمار</a>
+            <a href="#settings" class="nav-link">⚙ تنظیمات</a>
+        </nav>
+
+        <div class="workspace-status">
+            <span class="neon-glow">●</span>
+            فضای کاری شما
+        </div>
+    </aside>
+
+    <!-- ─── محتوای اصلی ─── -->
+    <main class="main-content">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <label class="search-box">
+                <span>⌕</span>
+                <input id="taskSearch" type="search"
+                       placeholder="جست‌وجوی وظایف..."
+                       aria-label="جست‌وجوی وظایف">
+            </label>
+
+            <div class="topbar-actions">
+                <div class="notification-control">
+                    <button class="icon-button notification-button" id="notificationButton"
+                            type="button" aria-label="اعلان‌های وظایف سررسید" aria-expanded="false"
+                            aria-controls="notificationPanel">
+                        ♧
+                        <span class="notification-badge" id="notificationCount" hidden></span>
+                    </button>
+                    <section class="notification-panel" id="notificationPanel" hidden>
+                        <div class="notification-panel-header">
+                            <strong>یادآوری وظایف</strong>
+                            <button type="button" id="closeNotifications"
+                                    aria-label="بستن اعلان‌ها">✕</button>
+                        </div>
+                        <ul id="notificationList" aria-live="polite"></ul>
+                    </section>
+                </div>
+                <button class="icon-button" id="topbarThemeToggle" type="button"
+                        aria-label="تغییر تم به تاریک" title="تغییر تم">
+                    <span id="topbarThemeIcon" aria-hidden="true">☾</span>
+                </button>
+                <button class="icon-button" id="topbarSettingsButton" type="button"
+                        aria-label="رفتن به تنظیمات نمایش"
+                        title="تنظیمات نمایش">⚙</button>
+
+                <div class="user-box">
+                    <span class="user-avatar">👤</span>
+                    <span class="user-name">{{ user.username }}</span>
+                </div>
+
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="icon-button logout-btn"
+                            title="خروج" aria-label="خروج">
+                        ⇥
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- خوش‌آمد -->
+        <section class="welcome">
+            <h1>سلام، {{ user.username }}! <span class="neon-glow">✦</span></h1>
+            <p>وقتشه امروز رو به یک روز پربازده تبدیل کنیم.</p>
+        </section>
+
+        <!-- کارت‌های آمار -->
+        <section class="stats-grid">
+            <article class="stat-card">
+                <span class="stat-icon">▤</span>
+                <span class="stat-label">کل وظایف</span>
+                <strong class="stat-value" id="totalTasks">{{ total }}</strong>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-icon">✓</span>
+                <span class="stat-label">تکمیل‌شده</span>
+                <strong class="stat-value" id="completedTasks">{{ completed }}</strong>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-icon">◷</span>
+                <span class="stat-label">باقی‌مانده</span>
+                <strong class="stat-value" id="remainingTasks">{{ remaining }}</strong>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-icon">⚡</span>
+                <span class="stat-label">با اولویت بالا</span>
+                <strong class="stat-value" id="highPriorityTasks">{{ high_priority }}</strong>
+            </article>
+        </section>
+
+        <section class="panel weekly-plan" id="weekly-plan" aria-labelledby="weeklyPlanTitle">
+            <div class="panel-header weekly-plan-header">
+                <div>
+                    <h2 id="weeklyPlanTitle">برنامه‌ریزی هفتگی</h2>
+                    <p class="muted weekly-plan-summary">
+                        {{ week_label }} ·
+                        {{ week_completed_count|to_persian }} از {{ week_task_count|to_persian }} کار انجام‌شده
+                    </p>
+                </div>
+                <nav class="week-navigation" aria-label="جابجایی بین هفته‌ها">
+                    <a class="week-today" href="?week={{ week_today_value }}#weekly-plan">هفتهٔ جاری</a>
+                    <a href="?week={{ week_next_value }}#weekly-plan" aria-label="هفته بعد">‹</a>
+                    <a href="?week={{ week_previous_value }}#weekly-plan" aria-label="هفته قبل">›</a>
+                </nav>
+            </div>
+
+            <div class="weekly-plan-progress" role="img"
+                 aria-label="پیشرفت هفته: {{ week_completed_count }} از {{ week_task_count }} کار">
+                <span style="width: {% if week_task_count %}{% widthratio week_completed_count week_task_count 100 %}{% else %}0{% endif %}%;"></span>
+            </div>
+
+            <div class="weekly-board" aria-label="کارهای هر روز هفته">
+                {% for day in weekly_days %}
+                <section class="weekly-day{% if day.is_today %} is-today{% endif %}"
+                         aria-labelledby="weekly-day-{{ forloop.counter }}">
+                    <header class="weekly-day-header">
+                        <div>
+                            <h3 id="weekly-day-{{ forloop.counter }}">{{ day.weekday }}</h3>
+                            <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date_display }}</time>
+                        </div>
+                        {% if day.is_today %}<span class="weekly-today-badge">امروز</span>{% endif %}
+                    </header>
+                    <div class="weekly-day-summary">
+                        <span>{{ day.completed_count|to_persian }} از {{ day.task_count|to_persian }} کار</span>
+                        <span>{{ day.progress|to_persian }}٪</span>
+                    </div>
+                    <div class="weekly-day-progress" role="img"
+                         aria-label="پیشرفت {{ day.weekday }}: {{ day.completed_count }} از {{ day.task_count }}">
+                        <span style="width: {{ day.progress }}%;"></span>
+                    </div>
+                    <div class="weekly-day-tasks">
+                        {% for task in day.tasks %}
+                            {% include "task/_weekly_task.html" %}
+                        {% empty %}
+                            <p class="weekly-empty-day">کاری برای این روز ثبت نشده.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endfor %}
+            </div>
+
+            <section class="weekly-overdue" aria-labelledby="weeklyOverdueTitle">
+                <div class="weekly-overdue-header">
+                    <h3 id="weeklyOverdueTitle">کارهای عقب‌افتاده</h3>
+                    <span class="weekly-overdue-count">{{ overdue_tasks|length|to_persian }}</span>
+                </div>
+                <div class="weekly-overdue-list">
+                    {% for task in overdue_tasks %}
+                        {% include "task/_weekly_task.html" with show_due_date=True %}
+                    {% empty %}
+                        <p class="weekly-overdue-empty">کار عقب‌افتاده‌ای نداری.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </section>
+
+        <!-- گرید داشبورد -->
+        <section class="dashboard-grid">
+
+            <!-- پنل اصلی: کانبان برد -->
+            <div class="panel" id="progress">
+                <div class="panel-header">
+                    <h2>آمار پیشرفت</h2>
+                    <span class="muted">عملکرد کلی</span>
+                </div>
+
+                <div class="progress-overview">
+                    <div class="progress-number-wrap">
+                        <div class="progress-number" id="progressNumber">{{ progress }}٪</div>
+                        <p class="muted">پیشرفت کلی</p>
+                    </div>
+
+                    <div class="progress-info">
+                        <div class="progress-track">
+                            <div class="progress-bar"
+                                 id="mainProgressBar"
+                                 style="--progress:{{ progress }}%;"></div>
+                        </div>
+                        <p class="muted" id="progressMessage">
+                            اولین وظیفه‌ات رو تکمیل کن!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- لیست تسک‌ها (کانبان) -->
+                <div class="panel-header panel-header-tasks">
+                    <h2 id="tasks">برد وظایف</h2>
+                    <span class="muted" id="taskCountLabel">{{ total }} وظیفه</span>
+                </div>
+
+                <button class="btn-add-task" id="openTaskModal" type="button">
+                    ✚ افزودن وظیفه
+                </button>
+
+                <!-- ─── کانبان برد ─── -->
+                <div class="kanban-board">
+
+                    <!-- ستون: در انتظار -->
+                    <div class="kanban-column" data-status="todo">
+                        <div class="kanban-column-header">
+                            <div class="kanban-column-title">
+                                <span class="kanban-icon todo-icon">📋</span>
+                                <h3>در انتظار</h3>
+                                <span class="kanban-count" id="countTodo">0</span>
+                            </div>
+                        </div>
+
+                        <div class="kanban-list" id="listTodo" data-status="todo">
+                            {% for task in tasks %}
+                                {% if task.status == "todo" %}
+                                <div class="task-item kanban-item" data-id="{{ task.id }}">
+                                    <input class="task-check" type="checkbox"
+                                           {% if task.completed %}checked{% endif %}
+                                           data-id="{{ task.id }}"
+                                           aria-label="تکمیل {{ task.title }}">
+                                    <div class="task-body">
+                                        <span class="task-title">{{ task.title }}</span>
+                                        {% if task.description %}
+                                        <span class="task-description">{{ task.description }}</span>
+                                        {% endif %}
+
+                                        {% if task.tags.all %}
+                                        <div class="task-tags">
+                                            {% for tag in task.tags.all %}
+                                            <span class="task-tag" style="--tag-color: {{ tag.color }};">{{ tag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+
+                                        {% if task.due_date %}
+                                        <span class="task-due-date"
+                                              data-status="{% if task.completed %}done{% elif task.due_date < today %}overdue{% elif task.due_date == today %}today{% elif task.due_date == tomorrow %}tomorrow{% elif task.due_date <= soon_limit %}soon{% else %}future{% endif %}">
+                                            <span class="due-text">{{ task.due_date|to_jalali }}</span>
+                                            <span class="due-icon">📅</span>
+                                        </span>
+                                        {% endif %}
+
+                                        <div class="task-progress" data-progress="{{ task.progress }}">
+                                            <div class="task-progress-track">
+                                                <div class="task-progress-bar"
+                                                     style="--task-progress:{{ task.progress }}%;"></div>
+                                            </div>
+                                            <span class="task-progress-value">{{ task.progress }}٪</span>
+                                        </div>
+                                    </div>
+                                    <span class="priority {{ task.priority }}">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <div class="task-actions">
+                                        <button class="task-btn edit-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                data-title="{{ task.title }}"
+                                                data-description="{{ task.description }}"
+                                                data-priority="{{ task.priority }}"
+                                                data-status="{{ task.status }}"
+                                                data-progress="{{ task.progress }}"
+                                                data-due-date="{{ task.due_date|date:'Y-m-d' }}"
+                                                data-tags="{% for t in task.tags.all %}{{ t.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                                aria-label="ویرایش">✎</button>
+                                        <button class="task-btn delete-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                aria-label="حذف">✕</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- ستون: در حال انجام -->
+                    <div class="kanban-column" data-status="doing">
+                        <div class="kanban-column-header">
+                            <div class="kanban-column-title">
+                                <span class="kanban-icon doing-icon">⚡</span>
+                                <h3>در حال انجام</h3>
+                                <span class="kanban-count" id="countDoing">0</span>
+                            </div>
+                        </div>
+
+                        <div class="kanban-list" id="listDoing" data-status="doing">
+                            {% for task in tasks %}
+                                {% if task.status == "doing" %}
+                                <div class="task-item kanban-item" data-id="{{ task.id }}">
+                                    <input class="task-check" type="checkbox"
+                                           {% if task.completed %}checked{% endif %}
+                                           data-id="{{ task.id }}"
+                                           aria-label="تکمیل {{ task.title }}">
+                                    <div class="task-body">
+                                        <span class="task-title">{{ task.title }}</span>
+                                        {% if task.description %}
+                                        <span class="task-description">{{ task.description }}</span>
+                                        {% endif %}
+
+                                        {% if task.tags.all %}
+                                        <div class="task-tags">
+                                            {% for tag in task.tags.all %}
+                                            <span class="task-tag" style="--tag-color: {{ tag.color }};">{{ tag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+
+                                        {% if task.due_date %}
+                                        <span class="task-due-date"
+                                              data-status="{% if task.completed %}done{% elif task.due_date < today %}overdue{% elif task.due_date == today %}today{% elif task.due_date == tomorrow %}tomorrow{% elif task.due_date <= soon_limit %}soon{% else %}future{% endif %}">
+                                            <span class="due-text">{{ task.due_date|to_jalali }}</span>
+                                            <span class="due-icon">📅</span>
+                                        </span>
+                                        {% endif %}
+
+                                        <div class="task-progress" data-progress="{{ task.progress }}">
+                                            <div class="task-progress-track">
+                                                <div class="task-progress-bar"
+                                                     style="--task-progress:{{ task.progress }}%;"></div>
+                                            </div>
+                                            <span class="task-progress-value">{{ task.progress }}٪</span>
+                                        </div>
+                                    </div>
+                                    <span class="priority {{ task.priority }}">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <div class="task-actions">
+                                        <button class="task-btn edit-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                data-title="{{ task.title }}"
+                                                data-description="{{ task.description }}"
+                                                data-priority="{{ task.priority }}"
+                                                data-status="{{ task.status }}"
+                                                data-progress="{{ task.progress }}"
+                                                data-due-date="{{ task.due_date|date:'Y-m-d' }}"
+                                                data-tags="{% for t in task.tags.all %}{{ t.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                                aria-label="ویرایش">✎</button>
+                                        <button class="task-btn delete-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                aria-label="حذف">✕</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- ستون: انجام‌شده -->
+                    <div class="kanban-column" data-status="done">
+                        <div class="kanban-column-header">
+                            <div class="kanban-column-title">
+                                <span class="kanban-icon done-icon">✅</span>
+                                <h3>انجام‌شده</h3>
+                                <span class="kanban-count" id="countDone">0</span>
+                            </div>
+                        </div>
+
+                        <div class="kanban-list" id="listDone" data-status="done">
+                            {% for task in tasks %}
+                                {% if task.status == "done" %}
+                                <div class="task-item kanban-item" data-id="{{ task.id }}">
+                                    <input class="task-check" type="checkbox"
+                                           {% if task.completed %}checked{% endif %}
+                                           data-id="{{ task.id }}"
+                                           aria-label="تکمیل {{ task.title }}">
+                                    <div class="task-body">
+                                        <span class="task-title">{{ task.title }}</span>
+                                        {% if task.description %}
+                                        <span class="task-description">{{ task.description }}</span>
+                                        {% endif %}
+
+                                        {% if task.tags.all %}
+                                        <div class="task-tags">
+                                            {% for tag in task.tags.all %}
+                                            <span class="task-tag" style="--tag-color: {{ tag.color }};">{{ tag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+
+                                        {% if task.due_date %}
+                                        <span class="task-due-date"
+                                              data-status="{% if task.completed %}done{% elif task.due_date < today %}overdue{% elif task.due_date == today %}today{% elif task.due_date == tomorrow %}tomorrow{% elif task.due_date <= soon_limit %}soon{% else %}future{% endif %}">
+                                            <span class="due-text">{{ task.due_date|to_jalali }}</span>
+                                            <span class="due-icon">📅</span>
+                                        </span>
+                                        {% endif %}
+
+                                        <div class="task-progress" data-progress="{{ task.progress }}">
+                                            <div class="task-progress-track">
+                                                <div class="task-progress-bar"
+                                                     style="--task-progress:{{ task.progress }}%;"></div>
+                                            </div>
+                                            <span class="task-progress-value">{{ task.progress }}٪</span>
+                                        </div>
+                                    </div>
+                                    <span class="priority {{ task.priority }}">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <div class="task-actions">
+                                        <button class="task-btn edit-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                data-title="{{ task.title }}"
+                                                data-description="{{ task.description }}"
+                                                data-priority="{{ task.priority }}"
+                                                data-status="{{ task.status }}"
+                                                data-progress="{{ task.progress }}"
+                                                data-due-date="{{ task.due_date|date:'Y-m-d' }}"
+                                                data-tags="{% for t in task.tags.all %}{{ t.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                                aria-label="ویرایش">✎</button>
+                                        <button class="task-btn delete-btn" type="button"
+                                                data-id="{{ task.id }}"
+                                                aria-label="حذف">✕</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ستون کناری -->
+            <div class="side-column">
+
+                <!-- تقویم -->
+                <section class="panel" id="calendar">
+                    <div class="panel-header">
+                        <h2>تقویم</h2>
+                        <span class="neon-glow">▦</span>
+                    </div>
+
+                    <div class="calendar-month-nav">
+                        <a href="{{ calendar_next_url }}" aria-label="ماه بعد">‹</a>
+                        <p class="muted" id="calendarMonthLabel">{{ calendar_month_label }}</p>
+                        <a href="{{ calendar_prev_url }}" aria-label="ماه قبل">›</a>
+                    </div>
+
+                    <div class="calendar-grid">
+                        <span class="calendar-weekday">ش</span>
+                        <span class="calendar-weekday">ی</span>
+                        <span class="calendar-weekday">د</span>
+                        <span class="calendar-weekday">س</span>
+                        <span class="calendar-weekday">چ</span>
+                        <span class="calendar-weekday">پ</span>
+                        <span class="calendar-weekday">ج</span>
+
+                        {% for day in calendar_days %}
+                            {% if day %}
+                            <button type="button"
+                                    class="calendar-day{% if day.is_today %} today{% endif %}{% if day.date == calendar_selected_date %} selected{% endif %}{% if day.task_count %} has-tasks{% endif %}"
+                                    data-date="{{ day.date }}"
+                                    aria-label="{{ day.date }}{% if day.task_count %} - {{ day.task_count_display }} وظیفه: {{ day.task_titles|join:'، ' }}{% endif %}"
+                                    {% if day.task_count %}title="{{ day.task_titles|join:'، ' }}"{% endif %}>
+                                <span class="calendar-day-number">{{ day.number }}</span>
+                                {% if day.task_count %}
+                                <span class="calendar-day-task-count" aria-hidden="true">{{ day.task_count_display }}</span>
+                                {% endif %}
+                            </button>
+                            {% else %}
+                            <span class="calendar-day empty" aria-hidden="true"></span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <p class="calendar-hint">عدد صورتی، تعداد کارهای آن روز است؛ برای دیدن عنوان‌ها روز را انتخاب کنید.</p>
+                    <div class="calendar-agenda" id="calendarAgenda" aria-live="polite">
+                        <h3 id="calendarSelectedLabel" data-date="{{ calendar_selected_date }}">
+                            وظایف روز انتخاب‌شده
+                        </h3>
+                        <ul id="calendarTasks">
+                            {% for title in calendar_selected_tasks %}
+                            <li>{{ title }}</li>
+                            {% empty %}
+                            <li class="muted">برای این روز وظیفه‌ای ثبت نشده.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- تمرکز امروز -->
+                <section class="panel" id="focusPanel">
+                    <div class="panel-header">
+                        <h2>تمرکز امروز</h2>
+                        <span class="neon-glow">✧</span>
+                    </div>
+
+                    <p class="muted">قدم‌های کوچک، نتیجه‌های بزرگ می‌سازند.</p>
+
+                    <div class="progress-track">
+                        <div class="progress-bar"
+                             id="focusProgressBar"
+                             style="--progress:{{ progress }}%;"></div>
+                    </div>
+                </section>
+
+                <!-- تنظیمات -->
+                <section class="panel" id="settings">
+                    <div class="panel-header">
+                        <h2>تنظیمات نمایش</h2>
+                        <span class="neon-glow">⚙</span>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>تم برنامه</strong>
+                            <p class="muted">تم دلخواهت را انتخاب کن؛ انتخابت ذخیره می‌شود.</p>
+                        </div>
+                        <button type="button" class="theme-toggle" id="themeToggle"
+                                aria-pressed="false">
+                            <span id="themeToggleIcon" aria-hidden="true">☀</span>
+                            <span id="themeToggleLabel">تم روشن</span>
+                        </button>
+                    </div>
+
+                    <div class="tag-management">
+                        <h3>مدیریت برچسب‌ها</h3>
+                        <form id="tagForm" class="tag-create-form">
+                            <label>
+                                <span>نام برچسب</span>
+                                <input type="text" name="name" maxlength="50" required
+                                       placeholder="مثلاً: شخصی">
+                            </label>
+                            <label>
+                                <span>رنگ</span>
+                                <input type="color" name="color" value="#795cff"
+                                       aria-label="انتخاب رنگ برچسب">
+                            </label>
+                            <button class="btn-primary" type="submit">افزودن برچسب</button>
+                        </form>
+                        <div class="managed-tags" id="managedTags" aria-live="polite">
+                            {% for tag in user_tags %}
+                            <div class="managed-tag" data-tag-id="{{ tag.id }}">
+                                <span class="task-tag" style="--tag-color: {{ tag.color }};">
+                                    {{ tag.name }}
+                                </span>
+                                <button type="button" class="managed-tag-delete"
+                                        data-tag-id="{{ tag.id }}"
+                                        aria-label="حذف برچسب {{ tag.name }}">✕</button>
+                            </div>
+                            {% empty %}
+                            <p class="muted" id="emptyTagsMessage">هنوز برچسبی نساختی.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- ─── مودال افزودن وظیفه ─── -->
+<div class="modal-overlay" id="taskModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>وظیفه جدید</h3>
+            <button class="modal-close" id="closeTaskModal" type="button">✕</button>
+        </div>
+
+        <form id="taskForm" class="modal-body">
+            <label>
+                <span>عنوان *</span>
+                <input type="text" name="title" required maxlength="200"
+                       placeholder="مثلاً: طراحی صفحه اصلی">
+            </label>
+
+            <label>
+                <span>توضیحات</span>
+                <textarea name="description" rows="3"
+                          placeholder="جزئیات (اختیاری)"></textarea>
+            </label>
+
+            <label>
+                <span>اولویت</span>
+                <select name="priority">
+                    <option value="low">پایین</option>
+                    <option value="medium" selected>متوسط</option>
+                    <option value="high">بالا</option>
+                </select>
+            </label>
+
+            <label>
+                <span>وضعیت</span>
+                <select name="status">
+                    <option value="todo" selected>در انتظار</option>
+                    <option value="doing">در حال انجام</option>
+                    <option value="done">انجام‌شده</option>
+                </select>
+            </label>
+
+            <label>
+                <span>درصد پیشرفت</span>
+                <input type="number" name="progress" min="0" max="100"
+                       value="0" placeholder="0 تا 100">
+            </label>
+
+            <div class="due-date-field">
+                <label for="dueDateDisplay"><span>تاریخ سررسید</span></label>
+                <input type="text" id="dueDateDisplay" inputmode="numeric"
+                       placeholder="مثلاً ۱۴۰۵/۰۷/۲۴" autocomplete="off"
+                       aria-describedby="dueDateHelp">
+                <input type="hidden" name="due_date" id="dueDateValue">
+                <p class="due-date-hint" id="dueDateHelp">
+                    تاریخ شمسی را تایپ کنید یا در تقویم روی عنوان ماه/سال بزنید.
+                </p>
+                <div class="due-date-shortcuts" role="group" aria-label="انتخاب سریع تاریخ سررسید">
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="today" data-date-display="dueDateDisplay"
+                            data-date-hidden="dueDateValue">امروز</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="tomorrow" data-date-display="dueDateDisplay"
+                            data-date-hidden="dueDateValue">فردا</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="week" data-date-display="dueDateDisplay"
+                            data-date-hidden="dueDateValue">یک هفته بعد</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="clear" data-date-display="dueDateDisplay"
+                            data-date-hidden="dueDateValue">پاک کردن</button>
+                </div>
+            </div>
+
+            <label>
+                <span>برچسب‌ها</span>
+                <div class="tags-picker" id="taskTagsPicker">
+                    {% for tag in user_tags %}
+                    <label class="tag-checkbox" style="--tag-color: {{ tag.color }};">
+                        <input type="checkbox" name="tag_ids" value="{{ tag.id }}">
+                        <span>{{ tag.name }}</span>
+                    </label>
+                    {% empty %}
+                    <p class="muted" style="font-size: 12px; margin: 0;">هنوز برچسبی نساختی.</p>
+                    {% endfor %}
+                </div>
+            </label>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="cancelTaskModal">
+                    انصراف
+                </button>
+                <button type="submit" class="btn-primary">
+                    ذخیره
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ─── مودال ویرایش وظیفه ─── -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>ویرایش وظیفه</h3>
+            <button class="modal-close" id="closeEditModal" type="button">✕</button>
+        </div>
+
+        <form id="editForm" class="modal-body">
+            <input type="hidden" name="task_id">
+
+            <label>
+                <span>عنوان *</span>
+                <input type="text" name="title" required maxlength="200">
+            </label>
+
+            <label>
+                <span>توضیحات</span>
+                <textarea name="description" rows="3"></textarea>
+            </label>
+
+            <label>
+                <span>اولویت</span>
+                <select name="priority">
+                    <option value="low">پایین</option>
+                    <option value="medium">متوسط</option>
+                    <option value="high">بالا</option>
+                </select>
+            </label>
+
+            <label>
+                <span>وضعیت</span>
+                <select name="status">
+                    <option value="todo">در انتظار</option>
+                    <option value="doing">در حال انجام</option>
+                    <option value="done">انجام‌شده</option>
+                </select>
+            </label>
+
+            <label>
+                <span>درصد پیشرفت</span>
+                <input type="number" name="progress" min="0" max="100"
+                       placeholder="0 تا 100">
+            </label>
+
+            <div class="due-date-field">
+                <label for="editDueDateDisplay"><span>تاریخ سررسید</span></label>
+                <input type="text" id="editDueDateDisplay" inputmode="numeric"
+                       placeholder="مثلاً ۱۴۰۵/۰۷/۲۴" autocomplete="off"
+                       aria-describedby="editDueDateHelp">
+                <input type="hidden" name="due_date" id="editDueDateValue">
+                <p class="due-date-hint" id="editDueDateHelp">
+                    تاریخ شمسی را تایپ کنید یا در تقویم روی عنوان ماه/سال بزنید.
+                </p>
+                <div class="due-date-shortcuts" role="group" aria-label="انتخاب سریع تاریخ سررسید">
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="today" data-date-display="editDueDateDisplay"
+                            data-date-hidden="editDueDateValue">امروز</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="tomorrow" data-date-display="editDueDateDisplay"
+                            data-date-hidden="editDueDateValue">فردا</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="week" data-date-display="editDueDateDisplay"
+                            data-date-hidden="editDueDateValue">یک هفته بعد</button>
+                    <button type="button" class="due-date-shortcut"
+                            data-date-shortcut="clear" data-date-display="editDueDateDisplay"
+                            data-date-hidden="editDueDateValue">پاک کردن</button>
+                </div>
+            </div>
+
+            <label>
+                <span>برچسب‌ها</span>
+                <div class="tags-picker" id="editTagsPicker">
+                    {% for tag in user_tags %}
+                    <label class="tag-checkbox" style="--tag-color: {{ tag.color }};">
+                        <input type="checkbox" name="tag_ids" value="{{ tag.id }}">
+                        <span>{{ tag.name }}</span>
+                    </label>
+                    {% empty %}
+                    <p class="muted" style="font-size: 12px; margin: 0;">هنوز برچسبی نساختی.</p>
+                    {% endfor %}
+                </div>
+            </label>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="cancelEditModal">
+                    انصراف
+                </button>
+                <button type="submit" class="btn-primary">
+                    ذخیره تغییرات
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ─── مودال تأیید حذف ─── -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal modal-confirm">
+        <div class="confirm-icon-wrap">
+            <div class="confirm-icon-ring"></div>
+            <div class="confirm-icon">⚠</div>
+        </div>
+
+        <div class="confirm-header">
+            <h3>مطمئنی؟</h3>
+            <p class="muted" id="confirmMessage">
+                این وظیفه برای همیشه حذف می‌شه.
+            </p>
+        </div>
+
+        <div class="confirm-actions">
+            <button type="button" class="btn-secondary" id="confirmCancel">
+                انصراف
+            </button>
+            <button type="button" class="btn-danger" id="confirmDelete">
+                بله، حذف کن
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Toast Container ─── -->
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-relevant="additions"></div>
+
+<!-- ─── اسکریپت‌ها ─── -->
+<script>
+    window.CSRF_TOKEN = "{{ csrf_token }}";
+</script>
+
+<!-- Persian Datepicker JS -->
+<script src="{% static 'task/vendor/jquery.min.js' %}"></script>
+<script src="{% static 'task/vendor/persian-date.min.js' %}"></script>
+<script src="{% static 'task/vendor/persian-datepicker.min.js' %}"></script>
+
+<!-- SortableJS for Kanban Drag & Drop -->
+<script src="{% static 'task/vendor/Sortable.min.js' %}"></script>
+
+<script src="{% static 'task/js/script.js' %}?v=38"></script>
+</body>
+</html>

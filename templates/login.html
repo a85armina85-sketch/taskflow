@@ -1,0 +1,118 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b1b">
+    <title>ورود | TaskFlow</title>
+    <link rel="stylesheet" href="{% static 'task/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'task/css/auth.css' %}">
+</head>
+<body class="auth-body">
+
+<!-- ذرات نورانی شناور -->
+<div class="auth-bg">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+</div>
+
+<div class="auth-layout">
+
+    <div class="auth-card">
+
+        <!-- لوگو با انیمیشن چرخش -->
+        <div class="auth-logo-wrap">
+            <div class="auth-logo-ring"></div>
+            <div class="auth-logo-icon">◈</div>
+        </div>
+
+        <div class="auth-header">
+            <h1>خوش آمدی <span class="neon-glow">✦</span></h1>
+            <p class="muted">به TaskFlow وارد شو</p>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+
+            {% if throttle_error %}
+            <div class="auth-error">
+                <span>⚠</span>
+                {{ throttle_error }}
+            </div>
+            {% elif form.errors %}
+            <div class="auth-error">
+                <span>⚠</span>
+                نام کاربری یا رمز عبور اشتباه است.
+            </div>
+            {% endif %}
+
+            <label class="auth-field">
+                <span class="field-label">نام کاربری</span>
+                <span class="field-wrap">
+                    <span class="field-icon">👤</span>
+                    <input type="text" name="username" required autofocus
+                           placeholder="username" autocomplete="username">
+                </span>
+            </label>
+
+            <label class="auth-field">
+                <span class="field-label">رمز عبور</span>
+                <span class="field-wrap">
+                    <span class="field-icon">🔒</span>
+                    <input type="password" name="password" required
+                           placeholder="••••••••" autocomplete="current-password"
+                           id="passwordInput">
+                    <button type="button" class="toggle-password"
+                            id="togglePassword"
+                            aria-label="نمایش رمز">👁</button>
+                </span>
+            </label>
+
+            <div class="forgot-link-wrap">
+                <a href="{% url 'forgot_password' %}" class="auth-link forgot-link">
+                    رمزت رو فراموش کردی؟
+                </a>
+            </div>
+
+            <button type="submit" class="btn-primary auth-submit">
+                <span>ورود به داشبورد</span>
+                <span class="submit-arrow">←</span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p class="muted">
+                حساب نداری؟
+                <a href="{% url 'register' %}" class="auth-link">ثبت‌نام کن</a>
+            </p>
+        </div>
+
+    </div>
+
+    <!-- متن برندینگ سمت چپ (فقط دسکتاپ) -->
+    <div class="auth-brand">
+        <div class="brand-logo">
+            <span class="logo-icon">◈</span>
+            <span>TaskFlow</span>
+        </div>
+        <h2>مدیریت وظایف،<br>به سبک آینده.</h2>
+        <p class="muted">
+            یه فضای شخصی برای اینکه کارهات رو منظم نگه داری و
+            بهره‌وریت رو چند برابر کنی.
+        </p>
+        <ul class="brand-features">
+            <li><span>✦</span> داشبورد نئونی مدرن</li>
+            <li><span>✦</span> آمار زنده و لحظه‌ای</li>
+            <li><span>✦</span> جستجو و فیلتر هوشمند</li>
+        </ul>
+    </div>
+
+</div>
+
+<script src="{% static 'task/js/auth.js' %}"></script>
+
+</body>
+</html>

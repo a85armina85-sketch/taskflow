@@ -1,0 +1,170 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b1b">
+    <title>ثبت‌نام | TaskFlow</title>
+    <link rel="stylesheet" href="{% static 'task/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'task/css/auth.css' %}">
+</head>
+<body class="auth-body">
+
+<!-- ذرات نورانی شناور -->
+<div class="auth-bg">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+</div>
+
+<div class="auth-layout">
+
+    <div class="auth-card">
+
+        <!-- لوگو با انیمیشن چرخش -->
+        <div class="auth-logo-wrap">
+            <div class="auth-logo-ring"></div>
+            <div class="auth-logo-icon">◈</div>
+        </div>
+
+        <div class="auth-header">
+            <h1>حساب بساز <span class="neon-glow">✦</span></h1>
+            <p class="muted">به TaskFlow بپیوند</p>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="auth-error">
+                <span>⚠</span>
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <label class="auth-field">
+                <span class="field-label">نام کاربری</span>
+                <span class="field-wrap">
+                    <span class="field-icon">👤</span>
+                    <input type="text" name="username" required autofocus
+                           placeholder="username" autocomplete="username"
+                           value="{{ form.username.value|default:'' }}">
+                </span>
+                {% if form.username.errors %}
+                <span class="field-error">{{ form.username.errors.0 }}</span>
+                {% endif %}
+            </label>
+
+            <label class="auth-field">
+                <span class="field-label">رمز عبور</span>
+                <span class="field-wrap">
+                    <span class="field-icon">🔒</span>
+                    <input type="password" name="password1" required
+                           placeholder="مثلاً: MyPass@2024" autocomplete="new-password"
+                           id="passwordInput1">
+                    <button type="button" class="toggle-password"
+                            data-target="passwordInput1"
+                            aria-label="نمایش رمز">👁</button>
+                </span>
+                <span class="field-hint">
+                    حداقل ۶ کاراکتر، ترکیبی از حرف و عدد
+                </span>
+                {% if form.password1.errors %}
+                <span class="field-error">{{ form.password1.errors.0 }}</span>
+                {% endif %}
+            </label>
+
+            <label class="auth-field">
+                <span class="field-label">تکرار رمز عبور</span>
+                <span class="field-wrap">
+                    <span class="field-icon">🔒</span>
+                    <input type="password" name="password2" required
+                           placeholder="همون رمز رو تکرار کن" autocomplete="new-password"
+                           id="passwordInput2">
+                    <button type="button" class="toggle-password"
+                            data-target="passwordInput2"
+                            aria-label="نمایش رمز">👁</button>
+                </span>
+                {% if form.password2.errors %}
+                <span class="field-error">{{ form.password2.errors.0 }}</span>
+                {% endif %}
+            </label>
+
+            <label class="auth-field">
+                <span class="field-label">سؤال امنیتی</span>
+                <span class="field-wrap">
+                    <span class="field-icon">🛡</span>
+                    <select name="security_question" required>
+                        <option value="" disabled selected>یه سؤال انتخاب کن...</option>
+                        {% for value, label in form.security_question.field.choices %}
+                        <option value="{{ value }}"
+                                {% if form.security_question.value == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </span>
+                {% if form.security_question.errors %}
+                <span class="field-error">{{ form.security_question.errors.0 }}</span>
+                {% endif %}
+            </label>
+
+            <label class="auth-field">
+                <span class="field-label">جواب سؤال امنیتی</span>
+                <span class="field-wrap">
+                    <span class="field-icon">🔑</span>
+                    <input type="text" name="security_answer" required
+                           placeholder="جوابت رو وارد کن" autocomplete="off"
+                           value="{{ form.security_answer.value|default:'' }}">
+                </span>
+                <span class="field-hint">
+                    این جواب برای بازیابی رمز عبورت استفاده می‌شه — یادت بمونه!
+                </span>
+                {% if form.security_answer.errors %}
+                <span class="field-error">{{ form.security_answer.errors.0 }}</span>
+                {% endif %}
+            </label>
+
+            <button type="submit" class="auth-submit">
+                <span>ثبت‌نام</span>
+                <span class="submit-arrow">←</span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p class="muted">
+                حساب داری؟
+                <a href="{% url 'login' %}" class="auth-link">وارد شو</a>
+            </p>
+        </div>
+
+    </div>
+
+    <!-- متن برندینگ سمت چپ -->
+    <div class="auth-brand">
+        <div class="brand-logo">
+            <span class="logo-icon">◈</span>
+            <span>TaskFlow</span>
+        </div>
+        <h2>شروع کن،<br>رایگان و سریع.</h2>
+        <p class="muted">
+            در چند ثانیه حساب بساز و کنترل کامل کارهات رو
+            به دست بگیر.
+        </p>
+        <ul class="brand-features">
+            <li><span>✦</span> بدون نیاز به کارت بانکی</li>
+            <li><span>✦</span> فضای اختصاصی خودت</li>
+            <li><span>✦</span> همیشه و همه‌جا در دسترس</li>
+        </ul>
+    </div>
+
+</div>
+
+<script src="{% static 'task/js/auth.js' %}"></script>
+
+</body>
+</html>

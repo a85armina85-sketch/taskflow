@@ -1,0 +1,37 @@
+# اجرای محلی: برنامه + PostgreSQL
+#   cp .env.example .env     (و DB_PASSWORD را عوض کنید)
+#   docker compose up --build
+# سپس http://localhost:8000
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-taskflow}
+      POSTGRES_USER: ${DB_USER:-taskflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD را در فایل .env تنظیم کنید}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-taskflow} -d ${DB_NAME:-taskflow}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # مقدارهای زیر مقدارهای فایل .env را برای کانتینر override می‌کنند
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      # فقط روی خود سرور؛ برای انتشار عمومی، nginx جلوی آن قرار می‌گیرد (docs/DEPLOY.md)
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  postgres_data:
