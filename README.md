@@ -1,5 +1,7 @@
 # TaskFlow
 
+[![CI](https://github.com/a85armina85-sketch/taskflow/actions/workflows/ci.yml/badge.svg)](https://github.com/a85armina85-sketch/taskflow/actions/workflows/ci.yml)
+
 **TaskFlow** یک مدیریت وظایف فارسی (RTL) با تاریخ شمسی است که با Django، Django REST Framework و PostgreSQL ساخته شده. هر کاربر وظایف، برچسب‌ها و برنامه هفتگی خودش را دارد و داده‌های کاربران کاملاً از هم جدا هستند.
 
 ![داشبورد TaskFlow](docs/screenshots/dashboard.png)
@@ -28,8 +30,8 @@ Python 3.14 · Django 5.2 · Django REST Framework · PostgreSQL 17 · Gunicorn 
 ## اجرا با Docker (ساده‌ترین راه)
 
 ```bash
-git clone <آدرس-مخزن>
-cd TaskFlow
+git clone https://github.com/a85armina85-sketch/taskflow.git
+cd taskflow
 cp .env.example .env        # سپس DB_PASSWORD را در .env عوض کنید
 docker compose up --build
 ```

@@ -19,7 +19,7 @@ sudo usermod -aG docker $USER      # بعد از آن یک‌بار خارج و 
 ## ۲. دریافت پروژه و تنظیم محیط
 
 ```bash
-git clone <آدرس-مخزن> taskflow && cd taskflow
+git clone https://github.com/a85armina85-sketch/taskflow.git taskflow && cd taskflow
 cp .env.production.example .env
 python3 -c "import secrets; print(secrets.token_urlsafe(60))"   # خروجی را در DJANGO_SECRET_KEY بگذارید
 nano .env
